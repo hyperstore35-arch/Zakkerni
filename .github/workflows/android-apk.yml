@@ -23,12 +23,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Use preinstalled Android SDK
+      - name: Find Android SDK
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          find "$ANDROID_HOME" -name sdkmanager -type f
+
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -36,8 +44,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: |
-          gradle assembleDebug --stacktrace > build.log 2>&1 || (tail -n 100 build.log; exit 1)
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         if: success()
@@ -45,11 +52,4 @@ jobs:
         with:
           name: Zakkerni-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload error log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zakkerni-Error-Log
-          path: build.log
-          if-no-files-found: warn
+          if-no-files-found: error
