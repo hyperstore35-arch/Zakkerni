@@ -43,9 +43,16 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace
-
+      -       - name: Build APK
+        run: |
+          gradle assembleDebug --stacktrace --info 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: Upload error log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zakkerni-Error-Log
+          path: build.log
+          if-no-files-found: warn
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
