@@ -23,11 +23,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 35
+      - name: Use preinstalled Android SDK
         run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
@@ -38,15 +37,7 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle --no-daemon assembleDebug --stacktrace --info > build.log 2>&1 || (tail -n 150 build.log; exit 1)
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zakkerni-Build-Log
-          path: build.log
-          if-no-files-found: warn
+          gradle assembleDebug --stacktrace > build.log 2>&1 || (tail -n 100 build.log; exit 1)
 
       - name: Upload APK
         if: success()
@@ -54,4 +45,11 @@ jobs:
         with:
           name: Zakkerni-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+
+      - name: Upload error log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zakkerni-Error-Log
+          path: build.log
+          if-no-files-found: warn
